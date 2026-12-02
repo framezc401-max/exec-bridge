@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Execution Bridge</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 20px; line-height: 1.45; }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { opacity: .75; font-size: 14px; margin-bottom: 16px; }
+  .card { border: 1px solid rgba(128,128,128,.4); border-radius: 12px; padding: 14px; margin: 12px 0; }
+  .k { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; opacity: .65; }
+  .v { font-size: 15px; word-break: break-all; }
+  .warn { border-color: #c0392b; }
+  button { font-size: 17px; padding: 12px 18px; border-radius: 10px; border: 0; width: 100%;
+           background: #0b5fff; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  .hash { font-family: ui-monospace, monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Execution Bridge</h1>
+  <div class="sub">Sweep engine call — executed by YOUR wallet, with your passkey. The engine never signs.</div>
+
+  <div class="card warn">
+    <div class="k">Check before you tap</div>
+    <div class="v">Only execute if the <b>Request ID</b> and <b>summary</b> below match exactly what
+    SpaceCadetAI showed you in chat. If anything differs — stop, and ask in chat.</div>
+  </div>
+
+  <div class="card" id="spec">
+    <div class="k">Request ID</div><div class="v hash" id="f-id">loading…</div>
+    <div class="k" style="margin-top:10px">Summary</div><div class="v" id="f-summary">—</div>
+    <div class="k" style="margin-top:10px">Chain</div><div class="v" id="f-chain">—</div>
+    <div class="k" style="margin-top:10px">To (contract)</div><div class="v hash" id="f-to">—</div>
+    <div class="k" style="margin-top:10px">Value</div><div class="v" id="f-value">—</div>
+    <div class="k" style="margin-top:10px">Call data</div><div class="v hash" id="f-data">—</div>
+  </div>
+
+  <button id="go" disabled>Execute in this wallet</button>
+  <div class="card" id="result" style="display:none">
+    <div class="k">Hash returned by your wallet</div>
+    <div class="v hash" id="out"></div>
+    <div class="v" style="margin-top:10px">Now just go back to chat and say <b>done</b> — SpaceCadetAI pulls the hash from the chain and verifies it. Nothing else to copy.</div>
+  </div>
+  <div class="v" id="msg" style="margin-top:12px"></div>
+</main>
+<script>
+  const $ = s => document.querySelector(s);
+  const btn = $('#go'), msg = $('#msg');
+  let spec = null;
+
+  function render(s) {
+    $('#f-id').textContent = s.id || '(missing — stop)';
+    $('#f-summary').textContent = s.summary || '(missing — stop)';
+    $('#f-chain').textContent = s.chainId ? (s.chainId + (s.chainId === 8453 ? ' (Base)' : s.chainId === 1 ? ' (Ethereum)' : '')) : '(missing — stop)';
+    $('#f-to').textContent = s.to || '(missing — stop)';
+    try {
+      const w = BigInt(s.value || '0');
+      $('#f-value').textContent = w === 0n ? '0 (no ETH sent with the call)' : s.value + ' wei (' + (Number(w) / 1e18).toString() + ' ETH)';
+    } catch { $('#f-value').textContent = s.value; }
+    const d = s.data || '0x';
+    $('#f-data').textContent = d.length > 90 ? d.slice(0, 90) + '…' : d;
+  }
+
+  fetch('req.json', { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error('no staged request'); return r.json(); })
+    .then(s => {
+      spec = s; render(s);
+      if (!window.ethereum) {
+        msg.textContent = 'No wallet found in this browser. Open this page inside the Coinbase Wallet (Base) app browser.';
+      } else if (!s.id || !s.to || !s.chainId) {
+        msg.textContent = 'The staged request is incomplete. Stop and ask in chat.';
+      } else {
+        btn.disabled = false;
+      }
+    })
+    .catch(() => { $('#f-id').textContent = '(no request staged right now)'; msg.textContent = 'Nothing is staged. Ask in chat to stage a call first.'; });
+
+  btn.addEventListener('click', async () => {
+    if (!spec) return;
+    btn.disabled = true; msg.textContent = 'Asking your wallet…';
+    try {
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      const from = accounts[0];
+      const current = parseInt(await window.ethereum.request({ method: 'eth_chainId' }), 16);
+      if (current !== spec.chainId) {
+        await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x' + spec.chainId.toString(16) }] });
+      }
+      const hash = await window.ethereum.request({
+        method: 'eth_sendTransaction',
+        params: [{ from, to: spec.to, data: spec.data || '0x', value: '0x' + BigInt(spec.value || '0').toString(16) }]
+      });
+      $('#result').style.display = 'block';
+      $('#out').textContent = hash;
+      msg.textContent = 'Done. Your wallet executed the call.';
+    } catch (e) {
+      msg.textContent = 'Stopped: ' + (e && e.message ? e.message : 'the wallet declined or errored.') + ' Nothing was executed by the engine.';
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
