@@ -1,1 +1,8 @@
-{ "id": "", "summary": "No request staged.", "chainId": 8453, "to": "", "data": "0x", "value": "0" }
+{
+  "id": "sig-1796240973059-e23ef0a1",
+  "summary": "FIRST BRIDGE RUN — proof call only. Sends 0 ETH, calls no function, moves nothing. gaglictica executes a zero-value call to your Sweep Engine 50% wallet. Purpose: prove the passkey path end to end.",
+  "chainId": 8453,
+  "to": "0xE9E9ea2ed607D9f62a5b9f0a8D9d45960B858fE5",
+  "data": "0x",
+  "value": "0"
+}
