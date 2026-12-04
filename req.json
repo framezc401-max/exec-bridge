@@ -1,8 +1,8 @@
 {
-  "id": "sig-1796351558684-216a3598",
-  "summary": "Wire the GNIS token into Joa'Quin Zaki Williams' ChildrenVault (GNIS Gate 0, wire 3 of 3 - the final wire). gaglictica calls VaultArm.wireToken; the arm (the vault's owner) sets the vault's token to GNIS 0xe878100751e0b780a366fc680cbd5746307b288d for vault 0x6b998c1060899ba798146870d000e7ca76d772ac. The vault already holds 30,000,000 GNIS from the token mint; this wire makes its balance readable and releasable to Joa'Quin at unlock (Jan 1 2039). No funds move.",
+  "id": "sig-1796351707754-f98e0d25",
+  "summary": "GNIS Gate 0 is COMPLETE - nothing is staged. All three ChildrenVaults are deployed and wired, and the GeniusToken (GNIS) is live at 0xe878100751e0b780a366fc680cbd5746307b288d. This page now holds only a harmless zero-value placeholder call from gaglictica to your own Sweep Engine 50% wallet; executing it moves nothing.",
   "chainId": 8453,
-  "to": "0x9e9e70595514f6d0caffc87befa944c4587b6036",
-  "data": "0x239931f50000000000000000000000006b998c1060899ba798146870d000e7ca76d772ac000000000000000000000000e878100751e0b780a366fc680cbd5746307b288d",
+  "to": "0xE9E9ea2ed607D9f62a5b9f0a8D9d45960B858fE5",
+  "data": "0x",
   "value": "0"
 }
