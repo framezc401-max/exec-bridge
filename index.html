@@ -14,16 +14,26 @@
   .k { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; opacity: .65; }
   .v { font-size: 15px; word-break: break-all; }
   .warn { border-color: #c0392b; }
-  button { font-size: 17px; padding: 12px 18px; border-radius: 10px; border: 0; width: 100%;
+  .status { font-size: 17px; font-weight: 600; }
+  .bad { border-color: #c0392b; border-width: 2px; }
+  .good { border-color: #1e8449; border-width: 2px; }
+  button { font-size: 17px; padding: 14px 18px; border-radius: 10px; border: 0; width: 100%;
            background: #0b5fff; color: #fff; cursor: pointer; }
-  button:disabled { opacity: .45; cursor: default; }
+  button:active { opacity: .8; }
   .hash { font-family: ui-monospace, monospace; font-size: 13px; }
+  #msg { font-size: 16px; margin-top: 12px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Execution Bridge</h1>
-  <div class="sub">Sweep engine call — executed by YOUR wallet, with your passkey. The engine never signs.</div>
+  <div class="sub">Executed by YOUR wallet, with your passkey. The engine never signs.</div>
+
+  <div class="card" id="statuscard">
+    <div class="k">Page status</div>
+    <div class="status" id="status">Checking this page…</div>
+    <div class="v" id="statusdetail" style="margin-top:6px"></div>
+  </div>
 
   <div class="card warn">
     <div class="k">Check before you tap</div>
@@ -37,21 +47,30 @@
     <div class="k" style="margin-top:10px">Chain</div><div class="v" id="f-chain">—</div>
     <div class="k" style="margin-top:10px">To (contract)</div><div class="v hash" id="f-to">—</div>
     <div class="k" style="margin-top:10px">Value</div><div class="v" id="f-value">—</div>
+    <div class="k" style="margin-top:10px">Expires</div><div class="v" id="f-exp">—</div>
     <div class="k" style="margin-top:10px">Call data</div><div class="v hash" id="f-data">—</div>
   </div>
 
-  <button id="go" disabled>Execute in this wallet</button>
+  <button id="go">Execute in this wallet</button>
+  <div id="msg"></div>
   <div class="card" id="result" style="display:none">
     <div class="k">Hash returned by your wallet</div>
     <div class="v hash" id="out"></div>
     <div class="v" style="margin-top:10px">Now just go back to chat and say <b>done</b> — SpaceCadetAI pulls the hash from the chain and verifies it. Nothing else to copy.</div>
   </div>
-  <div class="v" id="msg" style="margin-top:12px"></div>
 </main>
 <script>
   const $ = s => document.querySelector(s);
   const btn = $('#go'), msg = $('#msg');
-  let spec = null;
+  const statusEl = $('#status'), detailEl = $('#statusdetail'), statusCard = $('#statuscard');
+  let spec = null, specState = 'loading'; // loading | ok | none | expired | incomplete
+
+  function setStatus(main, detail, tone) {
+    statusEl.textContent = main;
+    detailEl.textContent = detail || '';
+    statusCard.classList.remove('bad', 'good');
+    if (tone) statusCard.classList.add(tone);
+  }
 
   function render(s) {
     $('#f-id').textContent = s.id || '(missing — stop)';
@@ -62,27 +81,57 @@
       const w = BigInt(s.value || '0');
       $('#f-value').textContent = w === 0n ? '0 (no ETH sent with the call)' : s.value + ' wei (' + (Number(w) / 1e18).toString() + ' ETH)';
     } catch { $('#f-value').textContent = s.value; }
+    $('#f-exp').textContent = s.expiresAt ? new Date(s.expiresAt).toLocaleTimeString() : '—';
     const d = s.data || '0x';
     $('#f-data').textContent = d.length > 90 ? d.slice(0, 90) + '…' : d;
   }
 
-  fetch('req.json', { cache: 'no-store' })
-    .then(r => { if (!r.ok) throw new Error('no staged request'); return r.json(); })
-    .then(s => {
-      spec = s; render(s);
+  function diagnose() {
+    if (specState === 'none') {
+      setStatus('No request is staged right now.', 'Ask in chat to stage a call first, then reload this page.', 'bad');
+      return;
+    }
+    if (specState === 'incomplete') {
+      setStatus('The staged request is incomplete.', 'Stop and ask in chat.', 'bad');
+      return;
+    }
+    if (specState === 'expired') {
+      setStatus('This request has expired.', 'Ask in chat to re-stage it, then reload this page.', 'bad');
+      return;
+    }
+    if (specState === 'ok') {
       if (!window.ethereum) {
-        msg.textContent = 'No wallet found in this browser. Open this page inside the Coinbase Wallet (Base) app browser.';
-      } else if (!s.id || !s.to || !s.chainId) {
-        msg.textContent = 'The staged request is incomplete. Stop and ask in chat.';
+        setStatus('No wallet in this browser.', 'This page is open in a regular browser, and the button cannot reach your wallet from here. Open this page inside the Base app (formerly Coinbase Wallet) — use the wallet-app link from chat.', 'bad');
       } else {
-        btn.disabled = false;
+        setStatus('Ready — wallet found, request loaded.', 'Check the Request ID and summary below, then tap Execute.', 'good');
       }
-    })
-    .catch(() => { $('#f-id').textContent = '(no request staged right now)'; msg.textContent = 'Nothing is staged. Ask in chat to stage a call first.'; });
+    }
+  }
+
+  async function loadSpec() {
+    const urls = ['req.json', 'req.json?t=' + Date.now()];
+    for (const u of urls) {
+      try {
+        const r = await fetch(u, { cache: 'no-store' });
+        if (!r.ok) continue;
+        const s = await r.json();
+        spec = s; render(s);
+        if (!s.id || !s.to || !s.chainId) specState = 'incomplete';
+        else if (s.expiresAt && Date.parse(s.expiresAt) < Date.now()) specState = 'expired';
+        else specState = 'ok';
+        diagnose();
+        return;
+      } catch (e) { /* try next */ }
+    }
+    specState = 'none';
+    $('#f-id').textContent = '(no request staged right now)';
+    diagnose();
+  }
 
   btn.addEventListener('click', async () => {
-    if (!spec) return;
-    btn.disabled = true; msg.textContent = 'Asking your wallet…';
+    if (specState !== 'ok') { diagnose(); msg.textContent = statusEl.textContent + ' ' + detailEl.textContent; return; }
+    if (!window.ethereum) { diagnose(); msg.textContent = 'No wallet in this browser — open this page inside the Base app, where your wallet lives.'; return; }
+    msg.textContent = 'Asking your wallet…';
     try {
       const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
       const from = accounts[0];
@@ -97,11 +146,13 @@
       $('#result').style.display = 'block';
       $('#out').textContent = hash;
       msg.textContent = 'Done. Your wallet executed the call.';
+      setStatus('Executed.', 'Go back to chat and say done.', 'good');
     } catch (e) {
-      msg.textContent = 'Stopped: ' + (e && e.message ? e.message : 'the wallet declined or errored.') + ' Nothing was executed by the engine.';
-      btn.disabled = false;
+      msg.textContent = 'Stopped: ' + (e && e.message ? e.message : 'the wallet declined or errored.') + ' Nothing was executed.';
     }
   });
+
+  loadSpec();
 </script>
 </body>
 </html>
