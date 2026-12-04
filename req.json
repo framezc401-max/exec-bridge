@@ -1,8 +1,8 @@
 {
-  "id": "sig-1796351231946-2e22de48",
-  "summary": "Wire the GNIS token into Derrick Knox Jr.'s ChildrenVault (GNIS Gate 0, wire 1 of 3). gaglictica calls VaultArm.wireToken; the arm (the vault's owner) sets the vault's token to GNIS 0xe878100751e0b780a366fc680cbd5746307b288d for vault 0x2c7bef80543cef204dddd550d63acee4b835447a. The vault already holds 30,000,000 GNIS from the token mint; this wire makes its balance readable and releasable to Derrick at unlock (Jan 1 2035). No funds move.",
+  "id": "sig-1796351421515-99babc39",
+  "summary": "Wire the GNIS token into Ty'Heiri Naima Williams' ChildrenVault (GNIS Gate 0, wire 2 of 3). gaglictica calls VaultArm.wireToken; the arm (the vault's owner) sets the vault's token to GNIS 0xe878100751e0b780a366fc680cbd5746307b288d for vault 0xd922b2196feee8bd422ffc6960830bccb3ee1774. The vault already holds 30,000,000 GNIS from the token mint; this wire makes its balance readable and releasable to Ty'Heiri at unlock (Jan 1 2037). No funds move.",
   "chainId": 8453,
   "to": "0x9e9e70595514f6d0caffc87befa944c4587b6036",
-  "data": "0x239931f50000000000000000000000002c7bef80543cef204dddd550d63acee4b835447a000000000000000000000000e878100751e0b780a366fc680cbd5746307b288d",
+  "data": "0x239931f5000000000000000000000000d922b2196feee8bd422ffc6960830bccb3ee1774000000000000000000000000e878100751e0b780a366fc680cbd5746307b288d",
   "value": "0"
 }
