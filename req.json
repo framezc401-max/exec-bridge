@@ -1,8 +1,1 @@
-{
-  "id": "sig-1796351707754-f98e0d25",
-  "summary": "GNIS Gate 0 is COMPLETE - nothing is staged. All three ChildrenVaults are deployed and wired, and the GeniusToken (GNIS) is live at 0xe878100751e0b780a366fc680cbd5746307b288d. This page now holds only a harmless zero-value placeholder call from gaglictica to your own Sweep Engine 50% wallet; executing it moves nothing.",
-  "chainId": 8453,
-  "to": "0xE9E9ea2ed607D9f62a5b9f0a8D9d45960B858fE5",
-  "data": "0x",
-  "value": "0"
-}
+{"id":"sig-1796404539875-2cedc78c","kind":"call","walletAddress":"0xcb76306423B56B70533244EDBb460E118A738F09","summary":"REVOKE CoW Swap approval. gaglictica sets its USDC approval to CoW Protocol’s Vault Relayer (0xC92E…0110) back to ZERO. No funds move; the standing $0.40 approval is removed.","payload":{"chainId":8453,"to":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","data":"0x095ea7b3000000000000000000000000c92e8bdf79f0507f65a392b0ab4667716bfe01100000000000000000000000000000000000000000000000000000000000000000","value":"0"},"createdAt":"2026-12-04T17:15:39.875Z","expiresAt":"2026-12-04T17:45:39.887Z"}
