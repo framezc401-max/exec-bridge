@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signer Proof — WLE</title>
+<style>body{font-family:sans-serif;background:#0b1220;color:#e8eef7;padding:24px}button{background:#1f6feb;color:#fff;border:0;padding:16px 24px;font-size:18px;border-radius:10px;width:100%}pre{white-space:pre-wrap;word-break:break-all;background:#111a2e;padding:12px;border-radius:8px}</style></head>
+<body><h2>Signer Proof</h2>
+<p>Tap Connect, then Sign. Message only — no funds move, no gas.</p>
+<button id="b">Connect &amp; Sign Proof</button>
+<pre id="out">Waiting…</pre>
+<script>
+const msg = "WLE Signer Proof — I control this wallet. CadetStation617|29 — 2026-12-14";
+document.getElementById('b').onclick = async () => {
+  const out = document.getElementById('out');
+  try {
+    if (!window.ethereum) { out.textContent = "No wallet browser found. Open this page inside Trust Wallet's DApp browser."; return; }
+    const accounts = await window.ethereum.request({method:'eth_requestAccounts'});
+    const addr = accounts[0];
+    out.textContent = "Connected: " + addr + "\nSigning…";
+    const sig = await window.ethereum.request({method:'personal_sign', params:[msg, addr]});
+    out.textContent = "ADDRESS: " + addr + "\nMESSAGE: " + msg + "\nSIGNATURE: " + sig + "\n\nCopy this whole block and send it to SpaceCadetAI.";
+  } catch(e) { out.textContent = "Error: " + (e.message || e); }
+};
+</script></body></html>
